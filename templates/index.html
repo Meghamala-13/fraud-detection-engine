@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real-Time Fraud Detection & Anomaly Scoring Engine</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-inner: #0f172a;
+      --border: #1f2937;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --block: #f43f5e;
+      --challenge: #f59e0b;
+      --approve: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 22px;
+    }
+    .container { max-width: 1220px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    header h1 { font-size: 1.5rem; font-weight: 700; }
+    header p { color: var(--muted); font-size: 0.9rem; margin-top: 3px; }
+    .metrics-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.8rem;
+    }
+    .pill span { color: var(--accent); font-weight: 700; margin-left: 4px; }
+
+    /* Live Stream Simulator Strip */
+    .stream-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 22px;
+    }
+    .stream-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .stream-title { display: flex; align-items: center; gap: 10px; }
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #4b5563;
+    }
+    .pulse-dot.active {
+      background: var(--approve);
+      box-shadow: 0 0 10px var(--approve);
+    }
+    .stream-stats { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.84rem; }
+    .stream-stats strong { font-size: 0.95rem; }
+    .stream-btn {
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .stream-btn.running { background: var(--block); color: #fff; }
+    .stream-feed {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .feed-item {
+      min-width: 225px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .feed-item:hover { border-color: var(--accent); }
+    .feed-top { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 3px; }
+    .feed-sub { color: var(--muted); font-size: 0.76rem; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 22px;
+    }
+    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .card h2 { font-size: 1.08rem; margin-bottom: 12px; }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .preset-btn {
+      background: var(--card-inner);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-size: 0.79rem;
+      cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.79rem; color: var(--muted); }
+    .field input, .field select {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 0.89rem;
+    }
+    .field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+
+    .submit-btn {
+      width: 100%;
+      margin-top: 16px;
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      padding: 11px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .submit-btn:hover { background: var(--accent-hover); color: #fff; }
+
+    .decision-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .prob-big { font-size: 2.2rem; font-weight: 800; line-height: 1.1; }
+    .sub-label { font-size: 0.79rem; color: var(--muted); }
+    .badge {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      text-align: center;
+    }
+    .badge-BLOCK { background: rgba(244, 63, 94, 0.16); color: var(--block); border: 1px solid var(--block); }
+    .badge-CHALLENGE { background: rgba(245, 158, 11, 0.16); color: var(--challenge); border: 1px solid var(--challenge); }
+    .badge-APPROVE { background: rgba(16, 185, 129, 0.16); color: var(--approve); border: 1px solid var(--approve); }
+
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stage-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 13px;
+    }
+    .stage-box .k { font-size: 0.76rem; color: var(--muted); }
+    .stage-box .v { font-size: 1.05rem; font-weight: 700; margin-top: 2px; }
+
+    .signals-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .signals-list li {
+      background: var(--card-inner);
+      padding: 9px 12px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      border-left: 3px solid var(--accent);
+    }
+    .sig-high { border-left-color: var(--block) !important; }
+    .sig-medium { border-left-color: var(--challenge) !important; }
+    .sig-low { border-left-color: var(--approve) !important; }
+
+    .error-msg {
+      color: var(--block);
+      background: rgba(244, 63, 94, 0.12);
+      padding: 9px;
+      border-radius: 6px;
+      margin-top: 10px;
+      font-size: 0.84rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Real-Time Financial Fraud & Anomaly Scoring Engine</h1>
+        <p>Two-Stage Hybrid Pipeline: Unsupervised Isolation Forest + Cost-Optimized Gradient Boosting</p>
+      </div>
+      <div class="metrics-bar">
+        <div class="pill">Dataset:<span>{{ metrics.dataset_rows }} txns</span></div>
+        <div class="pill">PR-AUC:<span>{{ metrics.pr_auc }}</span></div>
+        <div class="pill">ROC-AUC:<span>{{ metrics.roc_auc }}</span></div>
+        <div class="pill">Cost Cutoff:<span>{{ (metrics.optimal_threshold * 100) | round(1) }}%</span></div>
+        <div class="pill">Loss Saved:<span>${{ metrics.cost_savings_usd }}</span></div>
+      </div>
+    </header>
+
+    <!-- Live Transaction Stream Simulator -->
+    <div class="stream-card">
+      <div class="stream-top">
+        <div class="stream-title">
+          <div class="pulse-dot" id="pulseDot"></div>
+          <div>
+            <strong>Live Payment Stream Simulator</strong>
+            <span class="sub-label" style="margin-left: 8px;">Click any streamed transaction to inspect its risk breakdown</span>
+          </div>
+        </div>
+        <div class="stream-stats">
+          <div>Scored: <strong id="cntTotal">0</strong></div>
+          <div style="color: var(--approve);">Approved: <strong id="cntApprove">0</strong></div>
+          <div style="color: var(--challenge);">2FA Challenge: <strong id="cntChallenge">0</strong></div>
+          <div style="color: var(--block);">Blocked: <strong id="cntBlock">0</strong></div>
+          <button type="button" class="stream-btn" id="streamToggleBtn" onclick="toggleStream()">Start Live Stream</button>
+        </div>
+      </div>
+      <div class="stream-feed" id="streamFeed">
+        <div class="feed-item">
+          <div class="feed-top"><span>Stream Idle</span><span>--</span></div>
+          <div class="feed-sub">Click "Start Live Stream" to score live transactions</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Left: Transaction Inspector -->
+      <div class="card">
+        <h2>1. Transaction Payload Inspector</h2>
+        <div class="presets">
+          <button type="button" class="preset-btn" onclick="applyPreset('fraud')">Load High-Risk Fraud</button>
+          <button type="button" class="preset-btn" onclick="applyPreset('challenge')">Load Borderline (2FA)</button>
+          <button type="button" class="preset-btn" onclick="applyPreset('normal')">Load Normal Purchase</button>
+        </div>
+
+        <form id="fraudForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="amount_usd">Transaction Amount ($)</label>
+              <input type="number" id="amount_usd" step="0.01" value="640.00" required />
+            </div>
+            <div class="field">
+              <label for="avg_user_amount_usd">User 30D Avg Spend ($)</label>
+              <input type="number" id="avg_user_amount_usd" step="0.01" value="58.00" required />
+            </div>
+
+            <div class="field">
+              <label for="txns_last_1h">Txns in Last 1 Hour</label>
+              <input type="number" id="txns_last_1h" min="0" value="5" required />
+            </div>
+            <div class="field">
+              <label for="txns_last_24h">Txns in Last 24 Hours</label>
+              <input type="number" id="txns_last_24h" min="0" value="9" required />
+            </div>
+
+            <div class="field">
+              <label for="distance_from_home_km">Distance from Home (km)</label>
+              <input type="number" id="distance_from_home_km" step="0.1" value="1420.0" required />
+            </div>
+            <div class="field">
+              <label for="hour_of_day">Hour of Day (0-23)</label>
+              <input type="number" id="hour_of_day" min="0" max="23" value="3" required />
+            </div>
+
+            <div class="field">
+              <label for="account_age_days">Account Age (Days)</label>
+              <input type="number" id="account_age_days" min="1" value="11" required />
+            </div>
+            <div class="field">
+              <label for="is_international">International Transaction</label>
+              <select id="is_international">
+                <option value="1" selected>Yes (Cross-Border)</option>
+                <option value="0">No (Domestic)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="merchant_category">Merchant Category</label>
+              <select id="merchant_category">
+                <option value="Crypto_Exchange" selected>Crypto_Exchange</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Travel">Travel</option>
+                <option value="Retail">Retail</option>
+                <option value="Grocery">Grocery</option>
+                <option value="Dining">Dining</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="device_type">Device Fingerprint</label>
+              <select id="device_type">
+                <option value="Unknown_Emulator" selected>Unknown_Emulator</option>
+                <option value="Web_Browser">Web_Browser</option>
+                <option value="Mobile_App">Mobile_App</option>
+                <option value="POS_Terminal">POS_Terminal</option>
+              </select>
+            </div>
+
+            <div class="field" style="grid-column: span 2;">
+              <label for="entry_mode">Payment Entry Mode</label>
+              <select id="entry_mode">
+                <option value="Manual_Keyed" selected>Manual_Keyed</option>
+                <option value="Online_Card">Online_Card</option>
+                <option value="Chip_PIN">Chip_PIN</option>
+                <option value="Contactless">Contactless</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="submit-btn" id="scoreBtn">Score Transaction in Real Time</button>
+          <div class="error-msg" id="errorBox"></div>
+        </form>
+      </div>
+
+      <!-- Right: Risk Decision & Hybrid Telemetry -->
+      <div class="card">
+        <h2>2. Real-Time Risk Decision & Telemetry</h2>
+
+        <div class="decision-box">
+          <div>
+            <div class="sub-label">Supervised Fraud Probability</div>
+            <div class="prob-big" id="probDisplay">--%</div>
+            <div class="sub-label" id="cutoffNote">Cost-optimal block cutoff: --%</div>
+          </div>
+          <div>
+            <div id="decisionBadge" class="badge badge-BLOCK">Awaiting Score</div>
+            <div class="sub-label" style="text-align: right; margin-top: 6px;" id="latencyDisplay">Latency: -- ms</div>
+          </div>
+        </div>
+
+        <div class="stage-grid">
+          <div class="stage-box">
+            <div class="k">Stage-1 Isolation Forest Anomaly</div>
+            <div class="v" id="anomalyDisplay">--</div>
+          </div>
+          <div class="stage-box">
+            <div class="k">Spend Deviation Ratio</div>
+            <div class="v" id="ratioDisplay">--x avg</div>
+          </div>
+        </div>
+
+        <h3 style="font-size: 0.95rem; margin-top: 6px;">Triggered Behavioral Risk & Trust Signals</h3>
+        <ul class="signals-list" id="signalsList">
+          <li>Submit a transaction or start the live stream to inspect risk telemetry.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      fraud: {
+        amount_usd: 640.00,
+        avg_user_amount_usd: 58.00,
+        txns_last_1h: 5,
+        txns_last_24h: 9,
+        distance_from_home_km: 1420.0,
+        hour_of_day: 3,
+        account_age_days: 11,
+        is_international: 1,
+        merchant_category: "Crypto_Exchange",
+        device_type: "Unknown_Emulator",
+        entry_mode: "Manual_Keyed"
+      },
+      challenge: {
+        amount_usd: 215.00,
+        avg_user_amount_usd: 75.00,
+        txns_last_1h: 2,
+        txns_last_24h: 5,
+        distance_from_home_km: 240.0,
+        hour_of_day: 23,
+        account_age_days: 45,
+        is_international: 0,
+        merchant_category: "Electronics",
+        device_type: "Web_Browser",
+        entry_mode: "Online_Card"
+      },
+      normal: {
+        amount_usd: 46.50,
+        avg_user_amount_usd: 52.00,
+        txns_last_1h: 0,
+        txns_last_24h: 2,
+        distance_from_home_km: 4.2,
+        hour_of_day: 14,
+        account_age_days: 780,
+        is_international: 0,
+        merchant_category: "Grocery",
+        device_type: "Mobile_App",
+        entry_mode: "Contactless"
+      }
+    };
+
+    let streamTimer = null;
+    let streamEvents = [];
+    let counts = { total: 0, APPROVE: 0, CHALLENGE: 0, BLOCK: 0 };
+
+    function populateForm(tx) {
+      Object.keys(PRESETS.fraud).forEach(k => {
+        if (tx[k] !== undefined) document.getElementById(k).value = tx[k];
+      });
+    }
+
+    function applyPreset(name) {
+      populateForm(PRESETS[name]);
+      scoreCurrentForm();
+    }
+
+    function renderResult(data) {
+      document.getElementById("probDisplay").textContent = `${data.fraud_probability_pct}%`;
+      document.getElementById("cutoffNote").textContent =
+        `Block cutoff: >= ${data.optimal_threshold_pct}% | 2FA cutoff: >= ${data.challenge_cutoff_pct}%`;
+      document.getElementById("latencyDisplay").textContent = `Latency: ${data.latency_ms} ms`;
+
+      const badge = document.getElementById("decisionBadge");
+      badge.textContent = data.decision_label;
+      badge.className = `badge badge-${data.decision}`;
+
+      const sign = data.anomaly_score > 0 ? "+" : "";
+      const anomEl = document.getElementById("anomalyDisplay");
+      anomEl.textContent = `${sign}${data.anomaly_score.toFixed(4)}`;
+      anomEl.style.color = data.anomaly_score > 0.03 ? "var(--block)" : "var(--approve)";
+
+      document.getElementById("ratioDisplay").textContent = `${data.amount_to_avg_ratio}x user avg`;
+
+      const signalsList = document.getElementById("signalsList");
+      signalsList.innerHTML = data.signals
+        .map(s => `<li class="sig-${s.severity}">${s.text}</li>`)
+        .join("");
+    }
+
+    async function scoreCurrentForm() {
+      const btn = document.getElementById("scoreBtn");
+      const errorBox = document.getElementById("errorBox");
+      errorBox.style.display = "none";
+      btn.disabled = true;
+
+      const payload = {};
+      Object.keys(PRESETS.fraud).forEach(k => {
+        payload[k] = document.getElementById(k).value;
+      });
+
+      try {
+        const res = await fetch("/score", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Scoring failed");
+        renderResult(data);
+      } catch (err) {
+        errorBox.textContent = `Error: ${err.message}`;
+        errorBox.style.display = "block";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function fetchNextStreamEvent() {
+      try {
+        const res = await fetch("/stream-event");
+        const data = await res.json();
+        if (!res.ok) return;
+
+        counts.total += 1;
+        counts[data.decision] = (counts[data.decision] || 0) + 1;
+        document.getElementById("cntTotal").textContent = counts.total;
+        document.getElementById("cntApprove").textContent = counts.APPROVE;
+        document.getElementById("cntChallenge").textContent = counts.CHALLENGE;
+        document.getElementById("cntBlock").textContent = counts.BLOCK;
+
+        streamEvents.unshift(data);
+        if (streamEvents.length > 8) streamEvents.pop();
+
+        const feed = document.getElementById("streamFeed");
+        feed.innerHTML = streamEvents.map((ev, idx) => {
+          const color = ev.decision === "BLOCK" ? "var(--block)" :
+                        ev.decision === "CHALLENGE" ? "var(--challenge)" : "var(--approve)";
+          return `
+            <div class="feed-item" onclick="inspectStreamEvent(${idx})">
+              <div class="feed-top">
+                <span>${ev.transaction.transaction_id} ($${ev.transaction.amount_usd.toFixed(0)})</span>
+                <span style="color: ${color};">${ev.decision}</span>
+              </div>
+              <div class="feed-sub">
+                ${ev.transaction.merchant_category} · Risk: ${ev.fraud_probability_pct}% · ${ev.latency_ms} ms
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        renderResult(data);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function inspectStreamEvent(idx) {
+      const ev = streamEvents[idx];
+      if (!ev) return;
+      populateForm(ev.transaction);
+      renderResult(ev);
+    }
+
+    function toggleStream() {
+      const btn = document.getElementById("streamToggleBtn");
+      const dot = document.getElementById("pulseDot");
+      if (streamTimer) {
+        clearInterval(streamTimer);
+        streamTimer = null;
+        btn.textContent = "Start Live Stream";
+        btn.classList.remove("running");
+        dot.classList.remove("active");
+      } else {
+        btn.textContent = "Pause Stream";
+        btn.classList.add("running");
+        dot.classList.add("active");
+        fetchNextStreamEvent();
+        streamTimer = setInterval(fetchNextStreamEvent, 1600);
+      }
+    }
+
+    document.getElementById("fraudForm").addEventListener("submit", e => {
+      e.preventDefault();
+      scoreCurrentForm();
+    });
+
+    window.addEventListener("DOMContentLoaded", () => scoreCurrentForm());
+  </script>
+</body>
+</html>
