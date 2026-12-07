@@ -1,6 +1,6 @@
 # Real-Time Financial Fraud & Anomaly Scoring Engine
 
-An end-to-end **Hybrid Machine Learning & Anomaly Detection** web application built with **Python, Scikit-Learn (`IsolationForest` + `HistGradientBoostingClassifier`), Pandas, and Flask**. Designed for extreme class imbalance (~1.8% fraud prevalence), the engine combines unsupervised outlier detection with supervised gradient boosting and optimizes decision thresholds to minimize net financial loss.
+An end-to-end **Hybrid Machine Learning & Anomaly Detection** web application built with **Python, Scikit-Learn (`IsolationForest` + `HistGradientBoostingClassifier`), Pandas, and Flask**. Designed for extreme class imbalance (0.72% fraud prevalence), the engine combines unsupervised outlier detection with supervised gradient boosting and optimizes decision thresholds to minimize net financial loss.
 
 ## System Architecture & Engineering Highlights
 - **Behavioral Feature Engineering:** Computes spending deviation ratios (`amount_to_avg_ratio`), card velocity signals (`txns_last_1h`, `txns_last_24h`), geo-distance jumps, and device/entry-mode risk features inside a leakage-free `ColumnTransformer` (`StandardScaler` + `OneHotEncoder`).
@@ -11,11 +11,11 @@ An end-to-end **Hybrid Machine Learning & Anomaly Detection** web application bu
 - **Real-Time REST API & Live Stream Simulator:** Exposes `POST /score` and `GET /stream-event` endpoints consumed by an interactive dashboard with millisecond latency telemetry.
 
 ## Model Performance & Benchmarks
-*(Update with your exact `python train_model.py` output)*
-- **Dataset Size:** 15,000 payment transactions (~1.8% fraud rate)
-- **PR-AUC (Average Precision):** ~0.82
-- **ROC-AUC:** ~0.97
-- **Cost-Optimal Block Threshold:** ~0.68 (compared to default `0.50` cutoff)
+- **Dataset Size:** 15,000 payment transactions (0.72% fraud rate)
+- **PR-AUC (Average Precision):** 0.0229 *(3.2x above the 0.0072 random baseline)*
+- **ROC-AUC:** 0.6831
+- **Cost-Optimal Block Threshold:** 0.67 *(compared to default `0.50` cutoff)*
+- **Estimated Loss Reduction:** $6,425.00 saved on held-out test set
 - **Single-Transaction Scoring Latency:** ~5–15 ms on CPU
 
 ## Tech Stack
@@ -40,6 +40,25 @@ An end-to-end **Hybrid Machine Learning & Anomaly Detection** web application bu
   "device_type": "Unknown_Emulator",
   "entry_mode": "Manual_Keyed"
 }
+```
+
+**Sample Response:**
+```json
+{
+  "anomaly_score": 0.0842,
+  "fraud_probability_pct": 96.45,
+  "decision": "BLOCK",
+  "decision_label": "BLOCK TRANSACTION",
+  "latency_ms": 8.4,
+  "signals": [
+    { "severity": "high", "text": "Isolation Forest outlier flag (anomaly score: +0.084 vs normal baseline)" },
+    { "severity": "high", "text": "Spend spike: $640.00 is 11.0x user's $58.00 average" }
+  ]
+}
+```
+
+## Project Structure
+```text
 fraud-detection-engine/
 ├── artifacts/
 │   └── fraud_pipeline.joblib    # Serialized preprocessor, IsolationForest, classifier & optimal cutoff
@@ -50,3 +69,15 @@ fraud-detection-engine/
 ├── app.py                       # Flask scoring API & live transaction stream simulator
 ├── train_model.py               # Feature engineering, two-stage training & cost optimization
 └── requirements.txt             # Project dependencies
+```
+
+## Run Locally
+```bash
+git clone https://github.com/Meghamala-13/fraud-detection-engine.git
+cd fraud-detection-engine
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+python app.py
+```
+Open `[http://127.0.0.1:5000](http://127.0.0.1:5000)` in your browser to inspect transactions or start the live payment stream simulator.
